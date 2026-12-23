@@ -33,6 +33,7 @@ import zed.rainxch.githubstore.core.presentation.res.apps_skip_version_unskip
 import zed.rainxch.githubstore.core.presentation.res.apps_tag_asset_filter
 import zed.rainxch.githubstore.core.presentation.res.apps_tag_skipped
 import zed.rainxch.githubstore.core.presentation.res.apps_tag_updates_ignored
+import zed.rainxch.githubstore.core.presentation.res.change_repo_title
 import zed.rainxch.githubstore.core.presentation.res.apps_variant_stale_pick
 import zed.rainxch.githubstore.core.presentation.res.checking
 import zed.rainxch.githubstore.core.presentation.res.delete_task
@@ -246,6 +247,7 @@ private fun menuEntries(appItem: AppItem): ImmutableList<KomiMenuItem> {
     val preRelease = stringResource(Res.string.pre_release_badge)
     val ignoreUpdates = stringResource(Res.string.apps_ignore_updates)
     val advanced = stringResource(Res.string.advanced_settings_open)
+    val changeRepo = stringResource(Res.string.change_repo_title)
     val variant = stringResource(Res.string.variant_picker_open)
     val skip = stringResource(Res.string.apps_skip_version)
     val unskip = stringResource(Res.string.apps_skip_version_unskip)
@@ -255,6 +257,7 @@ private fun menuEntries(appItem: AppItem): ImmutableList<KomiMenuItem> {
     val ignoreUpdatesOn = stringResource(Res.string.apps_menu_item_active, ignoreUpdates)
     return buildList {
         add(KomiMenuItem(id = MENU_ADVANCED, label = advanced))
+        add(KomiMenuItem(id = MENU_CHANGE_REPO, label = changeRepo))
         add(KomiMenuItem(id = MENU_VARIANT, label = variant))
         add(KomiMenuItem(id = MENU_PRE_RELEASE, label = if (app.includePreReleases) preReleaseOn else preRelease))
         add(KomiMenuItem(id = MENU_IGNORE, label = if (app.updateCheckEnabled) ignoreUpdates else ignoreUpdatesOn))
@@ -277,6 +280,7 @@ private fun menuAction(
     val app = appItem.installedApp
     return when (id) {
         MENU_ADVANCED -> AppsAction.OnOpenAdvancedSettings(app)
+        MENU_CHANGE_REPO -> AppsAction.OnOpenChangeRepo(app)
         MENU_VARIANT -> AppsAction.OnOpenVariantPicker(app = app, resumeUpdateAfterPick = false)
         MENU_PRE_RELEASE -> AppsAction.OnTogglePreReleases(app.packageName, !app.includePreReleases)
         MENU_IGNORE -> AppsAction.OnToggleUpdateCheck(app.packageName, !app.updateCheckEnabled)
@@ -291,6 +295,7 @@ private fun menuAction(
 private fun InstalledAppUi.skipTag(): String? = (latestVersion ?: latestVersionName)?.takeIf { it.isNotBlank() }
 
 private const val MENU_ADVANCED = "advanced_settings"
+private const val MENU_CHANGE_REPO = "change_repo"
 private const val MENU_VARIANT = "variant_picker"
 private const val MENU_PRE_RELEASE = "toggle_pre_releases"
 private const val MENU_IGNORE = "toggle_update_check"

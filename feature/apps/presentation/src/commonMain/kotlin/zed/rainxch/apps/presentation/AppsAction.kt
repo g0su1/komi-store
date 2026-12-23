@@ -152,6 +152,18 @@ sealed interface AppsAction {
 
     data object OnDismissAdvancedSettings : AppsAction
 
+    data class OnOpenChangeRepo(
+        val app: InstalledAppUi,
+    ) : AppsAction
+
+    data object OnDismissChangeRepo : AppsAction
+
+    data class OnChangeRepoUrlChanged(
+        val url: String,
+    ) : AppsAction
+
+    data object OnValidateAndChangeRepo : AppsAction
+
     data class OnAdvancedFilterChanged(
         val filter: String,
     ) : AppsAction

@@ -726,6 +726,10 @@
     <string name="failed_to_link">Failed to link: %1$s</string>
     <string name="failed_to_load_apps">Failed to load installed apps</string>
     <string name="app_linked_success">%1$s linked to %2$s/%3$s</string>
+    <string name="change_repo_title">Change matched repository</string>
+    <string name="change_repo_current">Current: %1$s/%2$s</string>
+    <string name="change_repo_save">Verify &amp; save</string>
+    <string name="change_repo_success">%1$s now tracks %2$s/%3$s</string>
     <string name="export_failed">Export failed: %1$s</string>
     <string name="import_failed">Import failed: %1$s</string>
     <string name="update_package_mismatch">Package mismatch: the APK is %1$s, but the installed app is %2$s. Update blocked.</string>

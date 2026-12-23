@@ -659,6 +659,43 @@ class AppsViewModel(
                 advancedPreviewJob = null
             }
 
+            is AppsAction.OnOpenChangeRepo -> {
+                _state.update {
+                    it.copy(
+                        changeRepoApp = action.app,
+                        changeRepoUrl = "https://github.com/${action.app.repoOwner}/${action.app.repoName}",
+                        isValidatingChangeRepo = false,
+                        changeRepoValidationError = null,
+                        changeRepoValidationStatus = null,
+                    )
+                }
+            }
+
+            AppsAction.OnDismissChangeRepo -> {
+                _state.update {
+                    it.copy(
+                        changeRepoApp = null,
+                        changeRepoUrl = "",
+                        isValidatingChangeRepo = false,
+                        changeRepoValidationError = null,
+                        changeRepoValidationStatus = null,
+                    )
+                }
+            }
+
+            is AppsAction.OnChangeRepoUrlChanged -> {
+                _state.update {
+                    it.copy(
+                        changeRepoUrl = action.url,
+                        changeRepoValidationError = null,
+                    )
+                }
+            }
+
+            AppsAction.OnValidateAndChangeRepo -> {
+                validateAndChangeRepo()
+            }
+
             is AppsAction.OnAdvancedFilterChanged -> {
                 onAdvancedFilterChanged(action.filter)
             }
@@ -2173,6 +2210,128 @@ class AppsViewModel(
             }
 
         return firstAssetName?.let { AssetFilter.suggestFromAssetName(it) }
+    }
+
+    private fun validateAndChangeRepo() {
+        val app = _state.value.changeRepoApp ?: return
+        val url = _state.value.changeRepoUrl.trim()
+
+        viewModelScope.launch {
+            val customHosts =
+                runCatching {
+                    tweaksRepository.getCustomForgeHosts().first()
+                }.getOrElse { emptySet() }
+            val parsedRef =
+                zed.rainxch.core.domain.utils.RepositoryUrlParser
+                    .parse(url, customHosts)
+            if (parsedRef == null) {
+                _state.update {
+                    it.copy(changeRepoValidationError = getString(Res.string.invalid_github_url))
+                }
+                return@launch
+            }
+
+            val owner = parsedRef.owner
+            val repo = parsedRef.repo
+            val sourceHost: String? =
+                when (val src = parsedRef.source) {
+                    zed.rainxch.core.domain.model.repository.RepositorySource.GitHub -> null
+                    is zed.rainxch.core.domain.model.repository.RepositorySource.Forgejo -> src.host
+                }
+            _state.update {
+                it.copy(
+                    isValidatingChangeRepo = true,
+                    changeRepoValidationError = null,
+                    changeRepoValidationStatus = getString(Res.string.validating_repo),
+                )
+            }
+
+            try {
+                val repoInfo = appsRepository.fetchRepoInfo(owner, repo, sourceHost)
+                if (repoInfo == null) {
+                    _state.update {
+                        it.copy(
+                            isValidatingChangeRepo = false,
+                            changeRepoValidationStatus = null,
+                            changeRepoValidationError = getString(Res.string.repo_not_found, owner, repo),
+                        )
+                    }
+                    return@launch
+                }
+
+                val current = installedAppsRepository.getAppByPackage(app.packageName)
+                if (current != null) {
+                    installedAppsRepository.updateApp(
+                        current.copy(
+                            repoId = repoInfo.id,
+                            repoName = repoInfo.name,
+                            repoOwner = repoInfo.owner,
+                            repoOwnerAvatarUrl = repoInfo.ownerAvatarUrl,
+                            repoDescription = repoInfo.description,
+                            primaryLanguage = repoInfo.language,
+                            repoUrl = repoInfo.htmlUrl,
+                            sourceHost = sourceHost,
+                            latestVersion = null,
+                            latestAssetName = null,
+                            latestAssetUrl = null,
+                            latestAssetSize = null,
+                            latestReleaseId = null,
+                            latestAssetId = null,
+                            latestAssetDigest = null,
+                            latestVersionName = null,
+                            latestVersionCode = null,
+                            latestReleasePublishedAt = null,
+                            isUpdateAvailable = false,
+                            lastCheckedAt = 0L,
+                            skippedReleaseTag = null,
+                            preferredAssetVariant = null,
+                            preferredVariantStale = false,
+                            preferredAssetTokens = null,
+                            assetGlobPattern = null,
+                            pickedAssetIndex = null,
+                            pickedAssetSiblingCount = null,
+                            assetFilterRegex = null,
+                            fallbackToOlderReleases = false,
+                        ),
+                    )
+                }
+
+                _state.update {
+                    it.copy(
+                        changeRepoApp = null,
+                        changeRepoUrl = "",
+                        isValidatingChangeRepo = false,
+                        changeRepoValidationError = null,
+                        changeRepoValidationStatus = null,
+                    )
+                }
+                _events.send(
+                    AppsEvent.ShowSuccess(
+                        getString(Res.string.change_repo_success, app.appName, repoInfo.owner, repoInfo.name),
+                    ),
+                )
+                runCatching { installedAppsRepository.checkForUpdates(app.packageName) }
+            } catch (_: RateLimitException) {
+                _state.update {
+                    it.copy(
+                        isValidatingChangeRepo = false,
+                        changeRepoValidationStatus = null,
+                        changeRepoValidationError = getString(Res.string.rate_limit_try_again),
+                    )
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                logger.error("Failed to change repo: ${e.message}")
+                _state.update {
+                    it.copy(
+                        isValidatingChangeRepo = false,
+                        changeRepoValidationStatus = null,
+                        changeRepoValidationError = getString(Res.string.failed_to_link, e.message ?: ""),
+                    )
+                }
+            }
+        }
     }
 
     private fun validateAndLinkRepo() {

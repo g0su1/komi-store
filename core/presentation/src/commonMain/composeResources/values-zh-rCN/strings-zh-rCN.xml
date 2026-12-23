@@ -453,6 +453,10 @@
     <string name="failed_to_link">关联失败：%1$s</string>
     <string name="failed_to_load_apps">无法加载已安装的应用</string>
     <string name="app_linked_success">%1$s 已关联到 %2$s/%3$s</string>
+    <string name="change_repo_title">修改匹配仓库</string>
+    <string name="change_repo_current">当前：%1$s/%2$s</string>
+    <string name="change_repo_save">校验并保存</string>
+    <string name="change_repo_success">%1$s 已改为追踪 %2$s/%3$s</string>
     <string name="export_failed">导出失败：%1$s</string>
     <string name="import_failed">导入失败：%1$s</string>
     <string name="signing_key_changed_title">签名密钥已更改</string>

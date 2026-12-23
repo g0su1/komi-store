@@ -46,6 +46,7 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import zed.rainxch.apps.presentation.components.AdvancedAppSettingsBottomSheet
+import zed.rainxch.apps.presentation.components.ChangeRepoBottomSheet
 import zed.rainxch.apps.presentation.components.AppsSectionHeader
 import zed.rainxch.apps.presentation.components.AppsTopbar
 import zed.rainxch.apps.presentation.components.ImportSummarySheet
@@ -234,6 +235,13 @@ fun AppsRoot(
 
     if (state.advancedSettingsApp != null) {
         AdvancedAppSettingsBottomSheet(
+            state = state,
+            onAction = viewModel::onAction,
+        )
+    }
+
+    if (state.changeRepoApp != null) {
+        ChangeRepoBottomSheet(
             state = state,
             onAction = viewModel::onAction,
         )
