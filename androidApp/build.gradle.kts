@@ -3,6 +3,12 @@ plugins {
 }
 
 android {
+    defaultConfig {
+        ndk {
+            abiFilters += "arm64-v8a"
+        }
+    }
+
     dependenciesInfo {
         includeInApk = false
         includeInBundle = false

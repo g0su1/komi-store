@@ -9,6 +9,7 @@ object BundledMirrors {
     private val FULL_PROXY_KINDS = setOf(TrafficKind.RELEASE_ASSET, TrafficKind.RAW_FILE)
     private val RAW_FILE_ONLY = setOf(TrafficKind.RAW_FILE)
 
+    // Community mirrors are ordered by measured download throughput (fastest first).
     val ALL: List<MirrorConfig> =
         listOf(
             entry(
@@ -18,22 +19,27 @@ object BundledMirrors {
                 type = MirrorType.OFFICIAL,
             ),
             entry(
-                id = "fastly_jsdelivr",
-                name = "fastly.jsdelivr.net",
-                template = "https://fastly.jsdelivr.net/gh/{owner}/{repo}@{ref}/{path}",
-                type = MirrorType.COMMUNITY,
-                trafficKinds = RAW_FILE_ONLY,
-            ),
-            entry(
-                id = "ghfast_top",
-                name = "ghfast.top",
-                template = "https://ghfast.top/{url}",
+                id = "gh_monlor_com",
+                name = "gh.monlor.com",
+                template = "https://gh.monlor.com/{url}",
                 type = MirrorType.COMMUNITY,
             ),
             entry(
                 id = "gh_proxy_com",
                 name = "gh-proxy.com",
                 template = "https://gh-proxy.com/{url}",
+                type = MirrorType.COMMUNITY,
+            ),
+            entry(
+                id = "ghproxy_net",
+                name = "ghproxy.net",
+                template = "https://ghproxy.net/{url}",
+                type = MirrorType.COMMUNITY,
+            ),
+            entry(
+                id = "ghfast_top",
+                name = "ghfast.top",
+                template = "https://ghfast.top/{url}",
                 type = MirrorType.COMMUNITY,
             ),
             entry(
@@ -53,6 +59,13 @@ object BundledMirrors {
                 name = "gh.api.99988866.xyz",
                 template = "https://gh.api.99988866.xyz/{url}",
                 type = MirrorType.COMMUNITY,
+            ),
+            entry(
+                id = "fastly_jsdelivr",
+                name = "fastly.jsdelivr.net",
+                template = "https://fastly.jsdelivr.net/gh/{owner}/{repo}@{ref}/{path}",
+                type = MirrorType.COMMUNITY,
+                trafficKinds = RAW_FILE_ONLY,
             ),
         )
 

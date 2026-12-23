@@ -2,6 +2,7 @@ package zed.rainxch.tweaks.presentation.mirror
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -75,6 +76,7 @@ import zed.rainxch.tweaks.presentation.mirror.components.DeployYourOwnHint
 @Composable
 fun MirrorPickerRoot(
     onNavigateBack: () -> Unit,
+    embedded: Boolean = false,
     viewModel: MirrorPickerViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -114,123 +116,30 @@ fun MirrorPickerRoot(
         }
     }
 
-    KomiScaffold(
-        toastState = toastState,
-        grid = true,
-        screentone = true,
-        topBar = {
-            KomiTopBar(
-                title = stringResource(Res.string.mirror_picker_title),
-                titleAccent = tweaksKicker(TweaksDecorSlot.Mirror),
-                onBack = onNavigateBack,
-            )
-        },
-    ) { padding ->
-        val colors = LocalPersonality.current.colors
-        val official = state.mirrors.filter { it.type == MirrorType.OFFICIAL }
-        val community = state.mirrors.filter { it.type == MirrorType.COMMUNITY }
-        val fastestMirrorId = fastestReleaseMirror(state.mirrors, state.measuredLatencies)?.first?.id
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp)
-                .padding(top = 4.dp, bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            KomiText(
-                text = stringResource(Res.string.mirror_picker_description),
-                role = KomiTextRole.Body,
-                color = colors.onSurfaceVariant,
-            )
-
-            SettingsSectionHead(
-                stringResource(Res.string.mirror_section_official),
-                TweaksDecorSlot.MirrorOfficial
-            )
-            SettingsGroup {
-                SettingsRow(
-                    title = stringResource(Res.string.mirror_pick_fastest),
-                    subtitle =
-                        stringResource(
-                            if (state.isMeasuringLatencies) {
-                                Res.string.mirror_measuring
-                            } else {
-                                Res.string.mirror_pick_fastest_sub
-                            },
-                        ),
-                    last = official.isEmpty(),
-                    onClick = { viewModel.onAction(MirrorPickerAction.OnAutoPickFastest) },
-                    trailing = {
-                        KomiIconButton(
-                            icon = Icons.Filled.Speed,
-                            contentDescription = stringResource(Res.string.mirror_measure_latency),
-                            enabled = !state.isMeasuringLatencies,
-                            onClick = {
-                                viewModel.onAction(MirrorPickerAction.OnMeasureLatencies)
-                            },
-                        )
-                    },
+    if (embedded) {
+        MirrorPickerBody(
+            state = state,
+            viewModel = viewModel,
+            padding = PaddingValues.Zero,
+        )
+    } else {
+        KomiScaffold(
+            toastState = toastState,
+            grid = true,
+            screentone = true,
+            topBar = {
+                KomiTopBar(
+                    title = stringResource(Res.string.mirror_picker_title),
+                    titleAccent = tweaksKicker(TweaksDecorSlot.Mirror),
+                    onBack = onNavigateBack,
                 )
-                official.forEachIndexed { index, mirror ->
-                    MirrorSettingsRow(
-                        mirror = mirror,
-                        measuredMs = state.measuredLatencies[mirror.id],
-                        isFastest = fastestMirrorId == mirror.id,
-                        selected = isMirrorSelected(mirror, state.preference),
-                        last = index == official.lastIndex,
-                        onClick = { viewModel.onAction(MirrorPickerAction.OnSelectMirror(mirror)) },
-                    )
-                }
-            }
-
-            SettingsSectionHead(
-                stringResource(Res.string.mirror_section_community),
-                TweaksDecorSlot.MirrorCommunity
+            },
+        ) { padding ->
+            MirrorPickerBody(
+                state = state,
+                viewModel = viewModel,
+                padding = padding,
             )
-            SettingsGroup {
-                community.forEachIndexed { index, mirror ->
-                    MirrorSettingsRow(
-                        mirror = mirror,
-                        measuredMs = state.measuredLatencies[mirror.id],
-                        isFastest = fastestMirrorId == mirror.id,
-                        selected = isMirrorSelected(mirror, state.preference),
-                        last = false,
-                        onClick = { viewModel.onAction(MirrorPickerAction.OnSelectMirror(mirror)) },
-                    )
-                }
-                SettingsRow(
-                    title = stringResource(Res.string.mirror_custom_label),
-                    last = true,
-                    onClick = { viewModel.onAction(MirrorPickerAction.OnCustomMirrorClicked) },
-                    trailing = {
-                        KomiRadioButton(
-                            selected = state.preference is MirrorPreference.Custom,
-                            onClick = null
-                        )
-                    },
-                )
-            }
-
-            KomiButton(
-                onClick = { viewModel.onAction(MirrorPickerAction.OnTestConnection) },
-                label = stringResource(Res.string.mirror_test_button),
-                variant = KomiButtonVariant.Primary,
-                enabled = !state.isTesting,
-                loading = state.isTesting,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            state.testResult?.let { result ->
-                KomiText(
-                    text = formatTestResult(result),
-                    role = KomiTextRole.Body,
-                    color = colors.onSurface,
-                )
-            }
-
-            Spacer(Modifier.height(4.dp))
-            DeployYourOwnHint(onClick = { viewModel.onAction(MirrorPickerAction.OnDeployYourOwnClicked) })
         }
     }
 
@@ -242,6 +151,120 @@ fun MirrorPickerRoot(
             onConfirm = { viewModel.onAction(MirrorPickerAction.OnCustomMirrorConfirm) },
             onDismiss = { viewModel.onAction(MirrorPickerAction.OnCustomMirrorDismiss) },
         )
+    }
+}
+
+@Composable
+private fun MirrorPickerBody(
+    state: MirrorPickerState,
+    viewModel: MirrorPickerViewModel,
+    padding: PaddingValues,
+) {
+    val colors = LocalPersonality.current.colors
+    val official = state.mirrors.filter { it.type == MirrorType.OFFICIAL }
+    val community = state.mirrors.filter { it.type == MirrorType.COMMUNITY }
+    val fastestMirrorId = fastestReleaseMirror(state.mirrors, state.measuredLatencies)?.first?.id
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(padding)
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp)
+            .padding(top = 4.dp, bottom = 28.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        KomiText(
+            text = stringResource(Res.string.mirror_picker_description),
+            role = KomiTextRole.Body,
+            color = colors.onSurfaceVariant,
+        )
+
+        SettingsSectionHead(
+            stringResource(Res.string.mirror_section_official),
+            TweaksDecorSlot.MirrorOfficial
+        )
+        SettingsGroup {
+            SettingsRow(
+                title = stringResource(Res.string.mirror_pick_fastest),
+                subtitle =
+                    stringResource(
+                        if (state.isMeasuringLatencies) {
+                            Res.string.mirror_measuring
+                        } else {
+                            Res.string.mirror_pick_fastest_sub
+                        },
+                    ),
+                last = official.isEmpty(),
+                onClick = { viewModel.onAction(MirrorPickerAction.OnAutoPickFastest) },
+                trailing = {
+                    KomiIconButton(
+                        icon = Icons.Filled.Speed,
+                        contentDescription = stringResource(Res.string.mirror_measure_latency),
+                        enabled = !state.isMeasuringLatencies,
+                        onClick = {
+                            viewModel.onAction(MirrorPickerAction.OnMeasureLatencies)
+                        },
+                    )
+                },
+            )
+            official.forEachIndexed { index, mirror ->
+                MirrorSettingsRow(
+                    mirror = mirror,
+                    measuredMs = state.measuredLatencies[mirror.id],
+                    isFastest = fastestMirrorId == mirror.id,
+                    selected = isMirrorSelected(mirror, state.preference),
+                    last = index == official.lastIndex,
+                    onClick = { viewModel.onAction(MirrorPickerAction.OnSelectMirror(mirror)) },
+                )
+            }
+        }
+
+        SettingsSectionHead(
+            stringResource(Res.string.mirror_section_community),
+            TweaksDecorSlot.MirrorCommunity
+        )
+        SettingsGroup {
+            community.forEachIndexed { index, mirror ->
+                MirrorSettingsRow(
+                    mirror = mirror,
+                    measuredMs = state.measuredLatencies[mirror.id],
+                    isFastest = fastestMirrorId == mirror.id,
+                    selected = isMirrorSelected(mirror, state.preference),
+                    last = false,
+                    onClick = { viewModel.onAction(MirrorPickerAction.OnSelectMirror(mirror)) },
+                )
+            }
+            SettingsRow(
+                title = stringResource(Res.string.mirror_custom_label),
+                last = true,
+                onClick = { viewModel.onAction(MirrorPickerAction.OnCustomMirrorClicked) },
+                trailing = {
+                    KomiRadioButton(
+                        selected = state.preference is MirrorPreference.Custom,
+                        onClick = null
+                    )
+                },
+            )
+        }
+
+        KomiButton(
+            onClick = { viewModel.onAction(MirrorPickerAction.OnTestConnection) },
+            label = stringResource(Res.string.mirror_test_button),
+            variant = KomiButtonVariant.Primary,
+            enabled = !state.isTesting,
+            loading = state.isTesting,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        state.testResult?.let { result ->
+            KomiText(
+                text = formatTestResult(result),
+                role = KomiTextRole.Body,
+                color = colors.onSurface,
+            )
+        }
+
+        Spacer(Modifier.height(4.dp))
+        DeployYourOwnHint(onClick = { viewModel.onAction(MirrorPickerAction.OnDeployYourOwnClicked) })
     }
 }
 

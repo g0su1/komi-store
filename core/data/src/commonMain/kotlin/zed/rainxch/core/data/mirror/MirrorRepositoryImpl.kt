@@ -103,7 +103,7 @@ class MirrorRepositoryImpl(
         apiClient
             .fetchList()
             .onSuccess { response ->
-                val configs = response.mirrors.map { it.toDomain() }.withBundledDirect()
+                val configs = response.mirrors.map { it.toDomain() }.mergeWithBundledMirrors()
                 val previousCatalog = _catalog.value
                 _catalog.value = configs
                 ksafe.safePut(
@@ -176,7 +176,7 @@ class MirrorRepositoryImpl(
         }.getOrDefault("")
 
         return if (cachedJson.isBlank()) {
-            BundledMirrors.ALL.sortedBy { it.status.ordinal }
+            BundledMirrors.ALL
         } else {
             runCatching {
                 json.decodeFromString(
@@ -184,9 +184,8 @@ class MirrorRepositoryImpl(
                     string = cachedJson
                 ).mirrors
                     .map { it.toDomain() }
-                    .sortedBy { it.status.ordinal }
-                    .withBundledDirect()
-            }.getOrElse { BundledMirrors.ALL.sortedBy { it.status.ordinal } }
+                    .mergeWithBundledMirrors()
+            }.getOrElse { BundledMirrors.ALL }
         }
     }
 
@@ -237,6 +236,16 @@ class MirrorRepositoryImpl(
         const val DIRECT_MIRROR_ID = "direct"
         const val CUSTOM_MIRROR_ID_SENTINEL = "__custom__"
     }
+}
+
+// Keep bundled mirrors (ordered by measured throughput) as the default backbone, while letting
+// the backend catalog refresh status/latency for known ids and contribute any additional mirrors.
+internal fun List<MirrorConfig>.mergeWithBundledMirrors(): List<MirrorConfig> {
+    val byId = associateBy { it.id }
+    val merged = BundledMirrors.ALL.map { bundled -> byId[bundled.id] ?: bundled }
+    val bundledIds = BundledMirrors.ALL.mapTo(mutableSetOf()) { it.id }
+    val extras = filterNot { it.id in bundledIds }
+    return (merged + extras).withBundledDirect()
 }
 
 // The backend catalog can leave out Direct, and the picker only offers what the catalog lists.

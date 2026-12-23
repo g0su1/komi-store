@@ -2,7 +2,11 @@
 
 package zed.rainxch.apps.presentation
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,7 +30,10 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -52,6 +59,7 @@ import zed.rainxch.apps.presentation.model.AppGroup
 import zed.rainxch.apps.presentation.model.InstalledAppUi
 import zed.rainxch.core.presentation.components.ScrollbarContainer
 import zed.rainxch.core.presentation.components.buttons.KomiFab
+import zed.rainxch.core.presentation.components.buttons.KomiIconButton
 import zed.rainxch.core.presentation.components.bars.LocalTabCardSlot
 import zed.rainxch.core.presentation.components.inputs.KomiTextField
 import zed.rainxch.core.presentation.components.overlays.KomiToastState
@@ -84,6 +92,7 @@ import zed.rainxch.githubstore.core.presentation.res.confirm_uninstall_message
 import zed.rainxch.githubstore.core.presentation.res.confirm_uninstall_title
 import zed.rainxch.githubstore.core.presentation.res.discard_pending_install
 import zed.rainxch.githubstore.core.presentation.res.last_checked
+import zed.rainxch.githubstore.core.presentation.res.mirror_picker_title
 import zed.rainxch.githubstore.core.presentation.res.no_apps_found
 import zed.rainxch.githubstore.core.presentation.res.search_your_apps
 import zed.rainxch.githubstore.core.presentation.res.uninstall
@@ -100,11 +109,14 @@ fun AppsRoot(
     onNavigateToRepo: (repoId: Long, sourceHost: String?, owner: String?, repo: String?, packageName: String?) -> Unit,
     onNavigateToExternalImport: () -> Unit,
     onNavigateToStarredPicker: () -> Unit,
+    onOpenMirrorPicker: () -> Unit = {},
+    mirrorPickerSheet: (@Composable (onDismiss: () -> Unit) -> Unit)? = null,
     viewModel: AppsViewModel = koinViewModel(),
     state: AppsState,
 ) {
     val toastState = rememberKomiToastState()
     val coroutineScope = rememberCoroutineScope()
+    var showMirrorSheet by remember { mutableStateOf(false) }
 
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
@@ -142,25 +154,76 @@ fun AppsRoot(
         }
     }
 
-    AppsScreen(
-        state = state,
-        onAction = { action ->
-            when (action) {
-                AppsAction.OnNavigateBackClick -> {
-                    onNavigateBack()
-                }
+    Box(Modifier.fillMaxSize()) {
+        AppsScreen(
+            state = state,
+            onAction = { action ->
+                when (action) {
+                    AppsAction.OnNavigateBackClick -> {
+                        onNavigateBack()
+                    }
 
-                AppsAction.OnAddFromStarredClick -> {
-                    onNavigateToStarredPicker()
-                }
+                    AppsAction.OnAddFromStarredClick -> {
+                        onNavigateToStarredPicker()
+                    }
 
-                else -> {
-                    viewModel.onAction(action)
+                    else -> {
+                        viewModel.onAction(action)
+                    }
+                }
+            },
+            onOpenMirrorPicker = {
+                if (mirrorPickerSheet != null) {
+                    showMirrorSheet = true
+                } else {
+                    onOpenMirrorPicker()
+                }
+            },
+            toastState = toastState,
+        )
+
+        if (showMirrorSheet && mirrorPickerSheet != null) {
+            val colors = LocalPersonality.current.colors
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .clickable(onClick = { showMirrorSheet = false }),
+                contentAlignment = Alignment.BottomCenter,
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .fillMaxHeight(0.5f)
+                        .background(colors.background)
+                        .border(width = 1.dp, color = colors.outline)
+                        .clickable(onClick = {}),
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        KomiText(
+                            text = stringResource(Res.string.mirror_picker_title),
+                            role = KomiTextRole.SectionTitle,
+                            color = colors.onSurface,
+                            modifier = Modifier.weight(1f),
+                        )
+                        KomiIconButton(
+                            icon = Icons.Rounded.Close,
+                            contentDescription = stringResource(Res.string.cancel),
+                            onClick = { showMirrorSheet = false },
+                        )
+                    }
+                    Box(Modifier.fillMaxSize()) {
+                        mirrorPickerSheet { showMirrorSheet = false }
+                    }
                 }
             }
-        },
-        toastState = toastState,
-    )
+        }
+    }
 
     if (state.showLinkSheet) {
         LinkAppBottomSheet(
@@ -214,6 +277,7 @@ fun AppsScreen(
     state: AppsState,
     onAction: (AppsAction) -> Unit,
     toastState: KomiToastState,
+    onOpenMirrorPicker: () -> Unit = {},
 ) {
     val colors = LocalPersonality.current.colors
     // Classic's tab card holds the search field; elsewhere it stays above the list.
@@ -223,6 +287,7 @@ fun AppsScreen(
             AppsTopbar(
                 onAction = onAction,
                 state = state,
+                onOpenMirrorPicker = onOpenMirrorPicker,
                 search =
                     if (searchInCard) {
                         { AppsSearchField(query = state.searchQuery, onAction = onAction, modifier = Modifier.fillMaxWidth()) }

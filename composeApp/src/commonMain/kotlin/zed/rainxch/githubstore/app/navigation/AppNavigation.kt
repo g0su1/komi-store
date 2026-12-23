@@ -1053,6 +1053,17 @@ fun AppNavigation(
                                                 onNavigateToStarredPicker = {
                                                     navController.navigate(GithubStoreGraph.StarredPickerScreen)
                                                 },
+                                                onOpenMirrorPicker = {
+                                                    navController.navigate(GithubStoreGraph.MirrorPickerScreen) {
+                                                        launchSingleTop = true
+                                                    }
+                                                },
+                                                mirrorPickerSheet = { onDismiss ->
+                                                    MirrorPickerRoot(
+                                                        embedded = true,
+                                                        onNavigateBack = onDismiss,
+                                                    )
+                                                },
                                                 viewModel = appsViewModel,
                                                 state = appsState,
                                             )

@@ -19,6 +19,7 @@ import androidx.compose.material.icons.rounded.FileUpload
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -45,6 +46,7 @@ import zed.rainxch.githubstore.core.presentation.res.export_apps
 import zed.rainxch.githubstore.core.presentation.res.export_apps_obtainium
 import zed.rainxch.githubstore.core.presentation.res.external_import_rescan_menu
 import zed.rainxch.githubstore.core.presentation.res.import_apps
+import zed.rainxch.githubstore.core.presentation.res.mirror_picker_title
 import zed.rainxch.githubstore.core.presentation.res.sort_apps
 import zed.rainxch.githubstore.core.presentation.res.sort_name
 import zed.rainxch.githubstore.core.presentation.res.sort_recently_updated
@@ -54,6 +56,7 @@ import zed.rainxch.githubstore.core.presentation.res.sort_updates_first
 fun AppsTopbar(
     onAction: (AppsAction) -> Unit,
     state: AppsState,
+    onOpenMirrorPicker: () -> Unit = {},
     search: (@Composable () -> Unit)? = null,
 ) {
     val colors = LocalPersonality.current.colors
@@ -113,6 +116,7 @@ fun AppsTopbar(
     }
     val sortLabel = stringResource(Res.string.sort_apps)
     val checkLabel = stringResource(Res.string.check_for_updates)
+    val mirrorLabel = stringResource(Res.string.mirror_picker_title)
 
     KomiTopBar(
         title = stringResource(Res.string.bottom_nav_apps_title),
@@ -177,6 +181,26 @@ fun AppsTopbar(
                             .background(colors.divider),
                     )
 
+                    Box(
+                        modifier = Modifier
+                            .clickable { onOpenMirrorPicker() }
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        KomiIcon(
+                            imageVector = Icons.Rounded.Speed,
+                            contentDescription = mirrorLabel,
+                            tint = colors.onSurface,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
+
+                    Box(
+                        modifier = Modifier
+                            .size(1.dp, 20.dp)
+                            .background(colors.divider),
+                    )
+
                     KomiDropdown(
                         entries = moreEntries,
                         onSelect = onMoreSelected,
@@ -210,6 +234,11 @@ fun AppsTopbar(
                     icon = Icons.Rounded.Refresh,
                     contentDescription = checkLabel,
                     onClick = { onAction(AppsAction.OnCheckAllForUpdates) },
+                )
+                KomiIconButton(
+                    icon = Icons.Rounded.Speed,
+                    contentDescription = mirrorLabel,
+                    onClick = onOpenMirrorPicker,
                 )
                 KomiDropdown(
                     entries = moreEntries,
