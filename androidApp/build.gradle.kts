@@ -9,6 +9,35 @@ android {
         }
     }
 
+    val releaseKeystore =
+        providers.gradleProperty("komiKeystorePath")
+            .orElse(providers.environmentVariable("KOMI_KEYSTORE_PATH"))
+            .orNull
+    if (!releaseKeystore.isNullOrBlank() && file(releaseKeystore).isFile) {
+        signingConfigs {
+            create("release") {
+                storeFile = file(releaseKeystore)
+                storePassword =
+                    providers.gradleProperty("komiStorePassword")
+                        .orElse(providers.environmentVariable("KOMI_STORE_PASSWORD"))
+                        .orNull
+                keyAlias =
+                    providers.gradleProperty("komiKeyAlias")
+                        .orElse(providers.environmentVariable("KOMI_KEY_ALIAS"))
+                        .orNull
+                keyPassword =
+                    providers.gradleProperty("komiKeyPassword")
+                        .orElse(providers.environmentVariable("KOMI_KEY_PASSWORD"))
+                        .orNull
+            }
+        }
+        buildTypes {
+            getByName("release") {
+                signingConfig = signingConfigs.getByName("release")
+            }
+        }
+    }
+
     dependenciesInfo {
         includeInApk = false
         includeInBundle = false

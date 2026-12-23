@@ -21,6 +21,7 @@ import zed.rainxch.core.data.services.CrashLogs
 import zed.rainxch.core.data.services.DownloadNotificationObserver
 import zed.rainxch.core.data.services.PackageEventReceiver
 import zed.rainxch.core.data.services.UpdateScheduler
+import zed.rainxch.core.data.services.external.SigningFingerprintComputer
 import zed.rainxch.core.domain.logging.KomiStoreLogger
 import zed.rainxch.core.domain.model.installation.InstallSource
 import zed.rainxch.core.domain.model.installation.InstalledApp
@@ -209,6 +210,7 @@ class GithubStoreApp : Application() {
                 val existing = repo.getAppByPackage(selfPackageName)
 
                 if (existing != null) {
+                    reconcileSelfBinding(existing, repo)
                     if (existing.isPendingInstall) {
                         resolveSelfPendingInstall(existing, repo)
                     } else {
@@ -227,6 +229,7 @@ class GithubStoreApp : Application() {
                 val now = System.currentTimeMillis()
                 val versionName = systemInfo.versionName
                 val versionCode = systemInfo.versionCode
+                val selfFingerprint = currentSelfFingerprint()
 
                 val selfApp =
                     InstalledApp(
@@ -258,7 +261,7 @@ class GithubStoreApp : Application() {
                         isPendingInstall = false,
                         installedVersionName = versionName,
                         installedVersionCode = versionCode,
-                        signingFingerprint = SELF_SHA256_FINGERPRINT,
+                        signingFingerprint = selfFingerprint,
                     )
 
                 repo.saveInstalledApp(selfApp)
@@ -269,6 +272,40 @@ class GithubStoreApp : Application() {
                 Logger.e(e) { "Komi Store App: Failed to register self as installed app" }
             }
         }
+    }
+
+    private fun currentSelfFingerprint(): String =
+        SigningFingerprintComputer.compute(packageManager, packageName)
+            ?.uppercase()
+            ?.chunked(2)
+            ?.joinToString(":")
+            ?: SELF_SHA256_FINGERPRINT
+
+    private suspend fun reconcileSelfBinding(
+        existing: InstalledApp,
+        repo: InstalledAppsRepository,
+    ) {
+        val expectedUrl = "https://github.com/$SELF_REPO_OWNER/$SELF_REPO_NAME"
+        val currentFingerprint = currentSelfFingerprint()
+        if (existing.repoId == SELF_REPO_ID &&
+            existing.repoOwner == SELF_REPO_OWNER &&
+            existing.repoName == SELF_REPO_NAME &&
+            existing.repoUrl == expectedUrl &&
+            existing.signingFingerprint == currentFingerprint
+        ) {
+            return
+        }
+        repo.updateApp(
+            existing.copy(
+                repoId = SELF_REPO_ID,
+                repoOwner = SELF_REPO_OWNER,
+                repoName = SELF_REPO_NAME,
+                repoOwnerAvatarUrl = SELF_AVATAR_URL,
+                repoUrl = expectedUrl,
+                signingFingerprint = currentFingerprint,
+            ),
+        )
+        Logger.i { "Reconciled self repository binding to $SELF_REPO_OWNER/$SELF_REPO_NAME" }
     }
 
     private suspend fun normalizeSelfInstalledVersion(
@@ -336,11 +373,11 @@ class GithubStoreApp : Application() {
     }
 
     companion object {
-        private const val SELF_REPO_ID = 1101281251L
+        private const val SELF_REPO_ID = 1508553264L
         private const val SELF_SHA256_FINGERPRINT =
             @Suppress("ktlint:standard:max-line-length")
-            "B7:F2:8E:19:8E:48:C1:93:B0:38:C6:5D:92:DD:F7:BC:07:7B:0D:B5:9E:BC:9B:25:0A:6D:AC:48:C1:18:03:CA"
-        private const val SELF_REPO_OWNER = "komi-store"
+            "5E:05:11:8C:DA:56:AD:A8:F5:66:9B:C1:7C:AC:39:F5:60:CB:86:15:24:56:77:66:84:81:A4:A5:99:E5:96:EC"
+        private const val SELF_REPO_OWNER = "g0su1"
         private const val SELF_REPO_NAME = "komi-store"
         private const val SELF_AVATAR_URL =
             @Suppress("ktlint:standard:max-line-length")
